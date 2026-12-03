@@ -1,0 +1,330 @@
+?<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="gb2312">
+<title>灵启仙途 &middot; 灵根测定</title>
+<!--
+  ============================================================
+  灵根抽奖界面（程序三，玩家首次登入后出现，仅首次）
+  适用：老版本 Dreamweaver 静态网页
+  说明：纯前端静态页面，不含 PHP / 数据库（pj / dom）程序；
+        数据保存于本机浏览器 localStorage；样式内嵌，不单独拆分 CSS。
+  规则：
+    1. 灵根共 100 种，每次随机抽取 1~5 个，不重复、序列随机
+    2. 抽中灵根按随机权重分配百分比占比，合计 100%
+    3. 抽取概率权重由管理员在后台「灵根配比」中设定
+    4. 测定结果保存后，再次登入不再弹出本界面
+  ============================================================
+-->
+<style type="text/css">
+* { margin: 0; padding: 0; }
+
+body {
+    font-family: "宋体", "SimSun", serif;
+    color: #d8c9a3;
+    background-color: #0b0f14;
+    background-image:
+        radial-gradient(ellipse at 20% 10%, rgba(64, 90, 102, 0.35), transparent 55%),
+        radial-gradient(ellipse at 85% 80%, rgba(120, 88, 50, 0.25), transparent 50%),
+        radial-gradient(ellipse at 50% 120%, rgba(30, 50, 58, 0.5), transparent 60%);
+    min-height: 100%;
+}
+.bg-stars {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background-image:
+        radial-gradient(1px 1px at 12% 22%, rgba(216, 201, 163, 0.7) 0%, transparent 100%),
+        radial-gradient(1px 1px at 34% 8%,  rgba(216, 201, 163, 0.5) 0%, transparent 100%),
+        radial-gradient(1px 1px at 58% 18%, rgba(216, 201, 163, 0.6) 0%, transparent 100%),
+        radial-gradient(1px 1px at 78% 12%, rgba(216, 201, 163, 0.4) 0%, transparent 100%),
+        radial-gradient(1px 1px at 90% 35%, rgba(216, 201, 163, 0.5) 0%, transparent 100%);
+    z-index: 0;
+}
+.wrap { position: relative; z-index: 1; width: 460px; margin: 0 auto; padding-top: 80px; }
+
+.title-box { text-align: center; margin-bottom: 30px; }
+.title-box h1 {
+    font-size: 32px; letter-spacing: 8px; font-weight: normal; color: #e8d9a8;
+    text-shadow: 0 0 12px rgba(200, 168, 106, 0.55), 0 2px 4px #000;
+}
+.title-box .sub { margin-top: 10px; font-size: 13px; letter-spacing: 5px; color: #8fa3a8; }
+
+.panel {
+    position: relative; border: 1px solid #4a5a5e;
+    background: linear-gradient(160deg, rgba(24, 32, 38, 0.92), rgba(13, 18, 22, 0.95));
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(64, 90, 102, 0.15);
+    padding: 32px 32px 26px 32px;
+}
+.corner { position: absolute; width: 18px; height: 18px; border-color: #c9a86a; border-style: solid; }
+.c-tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.c-tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+.c-bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+.c-br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+.desc { text-align: center; font-size: 13px; line-height: 1.9; color: #9aa7a4; letter-spacing: 1px; margin-bottom: 24px; }
+
+.btn {
+    display: block; width: 100%; padding: 13px 0; font-size: 16px; letter-spacing: 8px; text-indent: 8px;
+    cursor: pointer; font-family: "宋体", "SimSun", serif;
+    color: #1a1408; background: linear-gradient(180deg, #e3c88a, #b8944f); border: 1px solid #8a6d35;
+}
+.btn:hover { background: linear-gradient(180deg, #f0d89a, #c9a86a); }
+.btn.ghost { background: transparent; color: #b9c6c4; border-color: #4a5a5e; margin-top: 12px; }
+.btn.ghost:hover { background: rgba(60, 74, 78, 0.3); color: #e8d9a8; }
+
+/* 结果列表 */
+.result-list { margin-bottom: 22px; }
+.r-item {
+    display: flex; justify-content: space-between; align-items: center;
+    border: 1px solid #2c383c; background: rgba(8, 12, 15, 0.6);
+    padding: 13px 16px; margin-bottom: 12px;
+}
+.r-item .r-name { font-size: 17px; letter-spacing: 3px; color: #e8d9a8; }
+.r-item .r-pct { font-size: 16px; letter-spacing: 1px; color: #c9a86a; }
+.r-bar { height: 4px; background: #2c383c; margin-top: 8px; }
+.r-bar i { display: block; height: 100%; background: linear-gradient(90deg, #b8944f, #e3c88a); }
+
+.r-summary { text-align: center; font-size: 13px; color: #8fa3a8; letter-spacing: 2px; margin-bottom: 18px; }
+.msg { min-height: 18px; text-align: center; font-size: 13px; color: #c96a5a; margin-top: 12px; }
+
+.footer { text-align: center; margin-top: 24px; font-size: 12px; color: #5f7073; letter-spacing: 2px; }
+</style>
+</head>
+<body>
+
+<div class="bg-stars"></div>
+
+<div class="wrap">
+    <div class="title-box">
+        <h1>灵根测定</h1>
+        <div class="sub">&mdash; 根骨所系 &middot; 仙途之始 &mdash;</div>
+    </div>
+
+    <div class="panel">
+        <span class="corner c-tl"></span>
+        <span class="corner c-tr"></span>
+        <span class="corner c-bl"></span>
+        <span class="corner c-br"></span>
+
+        <!-- 视图一：尚未测定 -->
+        <div id="viewDraw">
+            <div class="desc">道号已入名册，如今为你推演天生灵根。<br>灵根共百种，或一或五，机缘天定，所占比重亦由天缘分配。</div>
+            <button type="button" class="btn" onclick="drawLinggen()">推 演 灵 根</button>
+            <div class="msg" id="drawMsg"></div>
+        </div>
+
+        <!-- 视图二：测定结果 -->
+        <div id="viewResult" style="display:none;">
+            <div class="r-summary" id="resultSummary"></div>
+            <div class="result-list" id="resultList"></div>
+            <button type="button" class="btn" onclick="confirmResult()">确 认 入 世</button>
+            <button type="button" class="btn ghost" onclick="redraw()">再 推 一 卦</button>
+        </div>
+
+        <!-- 视图三：已测定过 -->
+        <div id="viewDone" style="display:none;">
+            <div class="desc">此道号灵根早已测定，无需重复推演。</div>
+            <div class="result-list" id="doneList"></div>
+            <button type="button" class="btn ghost" onclick="backToLogin()">返 回 登 录</button>
+        </div>
+    </div>
+
+    <div class="footer">&copy; 灵启仙途 &middot; 文字修仙录</div>
+</div>
+
+<script type="text/javascript">
+/* ========== 内嵌脚本（原生 JS，无任何第三方库 / 框架） ========== */
+
+var STORE_KEY = "lingqi_users";
+var CFG_KEY = "linggen_config";
+
+/* 一百种灵根 */
+var LINGGEN = [
+    "金灵根","木灵根","水灵根","火灵根","土灵根","风灵根","雷灵根","冰灵根","暗灵根","光灵根",
+    "毒灵根","雾灵根","霜灵根","霞灵根","岚灵根","雪灵根","星灵根","月灵根","云灵根","电灵根",
+    "剑灵根","丹灵根","符灵根","阵灵根","兽灵根","鬼灵根","妖灵根","佛灵根","魔灵根","仙灵根",
+    "山灵根","泽灵根","林灵根","海灵根","渊灵根","岩灵根","沙灵根","泉灵根","焰灵根","溪灵根",
+    "日灵根","辰灵根","霄灵根","汉灵根","虹灵根","霓灵根","霆灵根","霖灵根","霰灵根","霁灵根",
+    "玉灵根","石灵根","铁灵根","铜灵根","晶灵根","珠灵根","璧灵根","砂灵根","灰灵根","炭灵根",
+    "魂灵根","魄灵根","念灵根","意灵根","心灵根","神灵根","幽灵根","冥灵根","寂灵根","虚灵根",
+    "赤灵根","青灵根","黄灵根","白灵根","玄灵根","朱灵根","翠灵根","苍灵根","素灵根","黛灵根",
+    "龙灵根","凤灵根","麟灵根","龟灵根","鹤灵根","松灵根","竹灵根","梅灵根","兰灵根","莲灵根",
+    "太初灵根","混沌灵根","鸿蒙灵根","太极灵根","两仪灵根","四象灵根","五行灵根","八卦灵根","归一灵根","无极灵根"
+];
+
+var currentAccount = "";
+var me = null;
+var lastResult = [];
+
+/* 读取 URL 参数 */
+function getQuery(name) {
+    var s = location.search.substring(1);
+    var arr = s.split("&");
+    for (var i = 0; i < arr.length; i++) {
+        var kv = arr[i].split("=");
+        if (kv[0] === name) { return decodeURIComponent(kv[1] || ""); }
+    }
+    return "";
+}
+
+function getUsers() {
+    try { var s = localStorage.getItem(STORE_KEY); return s ? JSON.parse(s) : []; }
+    catch (e) { return []; }
+}
+function saveUsers(arr) { localStorage.setItem(STORE_KEY, JSON.stringify(arr)); }
+
+/* 读取灵根权重配置（缺省权重为 1） */
+function getConfig() {
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(CFG_KEY) || "{}"); } catch (e) { saved = {}; }
+    var cfg = {};
+    for (var i = 0; i < LINGGEN.length; i++) {
+        var n = LINGGEN[i];
+        cfg[n] = (typeof saved[n] === "number" && saved[n] >= 0) ? saved[n] : 1;
+    }
+    return cfg;
+}
+
+/* 加权不重复抽取 n 个灵根 */
+function weightedPick(pool, weights, n) {
+    var picked = [];
+    var avail = pool.slice();
+    var w = weights.slice();
+    for (var k = 0; k < n; k++) {
+        var total = 0, i;
+        for (i = 0; i < avail.length; i++) { total += Math.max(0, w[i]); }
+        var idx;
+        if (total <= 0) {
+            idx = Math.floor(Math.random() * avail.length);
+        } else {
+            var r = Math.random() * total, acc = 0;
+            idx = avail.length - 1;
+            for (i = 0; i < avail.length; i++) {
+                acc += Math.max(0, w[i]);
+                if (r <= acc) { idx = i; break; }
+            }
+        }
+        picked.push(avail[idx]);
+        avail.splice(idx, 1);
+        w.splice(idx, 1);
+    }
+    return picked;
+}
+
+/* 随机打乱序列 */
+function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+}
+
+/* 将 n 份随机权重归一为百分比，合计 100% */
+function splitPercent(n) {
+    var raw = [], sum = 0, i;
+    for (i = 0; i < n; i++) { var v = Math.random(); raw.push(v); sum += v; }
+    var pct = [], acc = 0;
+    for (i = 0; i < n; i++) {
+        var p = Math.round(raw[i] / sum * 1000) / 10;
+        pct.push(p); acc += p;
+    }
+    pct[n - 1] = Math.round((100 - (acc - pct[n - 1])) * 10) / 10;
+    return pct;
+}
+
+/* 执行一次抽奖 */
+function drawLinggen() {
+    var cfg = getConfig();
+    var weights = [];
+    for (var i = 0; i < LINGGEN.length; i++) { weights.push(cfg[LINGGEN[i]]); }
+
+    var count = 1 + Math.floor(Math.random() * 5);       // 1 ~ 5 个
+    var names = weightedPick(LINGGEN, weights, count);    // 加权不重复
+    names = shuffle(names);                              // 序列随机
+    var pcts = splitPercent(count);
+
+    lastResult = [];
+    for (i = 0; i < names.length; i++) {
+        lastResult.push({ name: names[i], pct: pcts[i] });
+    }
+    renderResult(lastResult);
+    document.getElementById("viewDraw").style.display = "none";
+    document.getElementById("viewResult").style.display = "block";
+}
+
+/* 渲染结果列表 */
+function renderResult(list) {
+    var box = document.getElementById("resultList");
+    var html = "";
+    for (var i = 0; i < list.length; i++) {
+        html += '<div class="r-item">'
+            + '<div><div class="r-name">' + list[i].name + '</div>'
+            + '<div class="r-bar"><i style="width:' + list[i].pct + '%"></i></div></div>'
+            + '<div class="r-pct">' + list[i].pct + '%</div>'
+            + "</div>";
+    }
+    box.innerHTML = html;
+    document.getElementById("resultSummary").innerHTML =
+        "共测得 " + list.length + " 道灵根，比重合计 100%";
+}
+
+/* 确认入世：写入存档，标记已测定 */
+function confirmResult() {
+    var users = getUsers();
+    for (var i = 0; i < users.length; i++) {
+        if (users[i].account === currentAccount) {
+            users[i].hasDrawn = true;
+            users[i].linggen = lastResult;
+            break;
+        }
+    }
+    saveUsers(users);
+    document.getElementById("viewResult").style.display = "none";
+    document.getElementById("viewDone").style.display = "block";
+    renderDone(lastResult);
+}
+
+/* 再推一卦：回到抽奖 */
+function redraw() {
+    document.getElementById("viewResult").style.display = "none";
+    document.getElementById("viewDraw").style.display = "block";
+}
+
+/* 展示已有存档结果 */
+function renderDone(list) {
+    var box = document.getElementById("doneList");
+    var html = "";
+    for (var i = 0; i < list.length; i++) {
+        html += '<div class="r-item">'
+            + '<div><div class="r-name">' + list[i].name + '</div>'
+            + '<div class="r-bar"><i style="width:' + list[i].pct + '%"></i></div></div>'
+            + '<div class="r-pct">' + list[i].pct + '%</div>'
+            + "</div>";
+    }
+    box.innerHTML = html;
+}
+
+function backToLogin() { window.location.href = "login.html"; }
+
+/* 页面载入：核对账号与是否已测定 */
+(function init() {
+    currentAccount = getQuery("account");
+    var users = getUsers();
+    for (var i = 0; i < users.length; i++) {
+        if (users[i].account === currentAccount) { me = users[i]; break; }
+    }
+    if (!me) { window.location.href = "login.html"; return; }
+
+    if (me.hasDrawn && me.linggen && me.linggen.length > 0) {
+        document.getElementById("viewDraw").style.display = "none";
+        document.getElementById("viewResult").style.display = "none";
+        document.getElementById("viewDone").style.display = "block";
+        renderDone(me.linggen);
+    } else {
+        document.getElementById("viewDraw").style.display = "block";
+    }
+})();
+</script>
+
+</body>
+</html>

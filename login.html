@@ -1,0 +1,334 @@
+?<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="gb2312">
+<title>灵启仙途 · 登入</title>
+<!--
+  ============================================================
+  玩家登录界面（程序一）
+  适用：老版本 Dreamweaver 静态网页
+  说明：纯前端静态页面，不含 PHP / 数据库（pj / dom）程序；
+        样式全部内嵌于本页 <style>，不单独拆分 CSS 文件。
+  规则：
+    1. 账号：必须为 15 位数字
+    2. 玩家密码：须同时包含 大写字母、小写字母、八位数字
+    3. 仅管理员在后台录入并启用的账号密令可登入，否则提示登录错误
+    4. 隐藏入口：点击「管理员隐藏登录」弹窗输入 yingzi040320 进入 admin.html
+  ============================================================
+-->
+<style type="text/css">
+/* ========== 内嵌样式（不单独导出 CSS 文件） ========== */
+* { margin: 0; padding: 0; }
+
+body {
+    font-family: "宋体", "SimSun", serif;
+    color: #d8c9a3;
+    background-color: #0b0f14;
+    background-image:
+        radial-gradient(ellipse at 20% 10%, rgba(64, 90, 102, 0.35), transparent 55%),
+        radial-gradient(ellipse at 85% 80%, rgba(120, 88, 50, 0.25), transparent 50%),
+        radial-gradient(ellipse at 50% 120%, rgba(30, 50, 58, 0.5), transparent 60%);
+    min-height: 100%;
+}
+
+/* 顶部星点云雾层（纯 CSS 绘制，无外部图片） */
+.bg-stars {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background-image:
+        radial-gradient(1px 1px at 12% 22%, rgba(216, 201, 163, 0.7) 0%, transparent 100%),
+        radial-gradient(1px 1px at 34% 8%,  rgba(216, 201, 163, 0.5) 0%, transparent 100%),
+        radial-gradient(1px 1px at 58% 18%, rgba(216, 201, 163, 0.6) 0%, transparent 100%),
+        radial-gradient(1px 1px at 78% 12%, rgba(216, 201, 163, 0.4) 0%, transparent 100%),
+        radial-gradient(1px 1px at 90% 35%, rgba(216, 201, 163, 0.5) 0%, transparent 100%),
+        radial-gradient(1px 1px at 25% 55%, rgba(216, 201, 163, 0.3) 0%, transparent 100%),
+        radial-gradient(1px 1px at 66% 62%, rgba(216, 201, 163, 0.35) 0%, transparent 100%);
+    z-index: 0;
+}
+
+.wrap {
+    position: relative; z-index: 1;
+    width: 420px; margin: 0 auto;
+    padding-top: 90px;
+}
+
+/* 仙印标题 */
+.title-box { text-align: center; margin-bottom: 34px; }
+.title-box h1 {
+    font-size: 38px; letter-spacing: 10px; font-weight: normal;
+    color: #e8d9a8;
+    text-shadow: 0 0 12px rgba(200, 168, 106, 0.55), 0 2px 4px #000;
+}
+.title-box .sub {
+    margin-top: 12px; font-size: 13px; letter-spacing: 6px; color: #8fa3a8;
+}
+.title-box .seal {
+    display: inline-block; margin-top: 16px; padding: 4px 14px;
+    border: 1px solid #7a2e2e; color: #c96a5a; font-size: 13px; letter-spacing: 4px;
+}
+
+/* 玉牌登录卡片 */
+.panel {
+    border: 1px solid #4a5a5e;
+    background: linear-gradient(160deg, rgba(24, 32, 38, 0.92), rgba(13, 18, 22, 0.95));
+    box-shadow: 0 0 0 1px #1a2226, 0 18px 40px rgba(0, 0, 0, 0.6), inset 0 0 30px rgba(64, 90, 102, 0.15);
+    padding: 34px 34px 28px 34px;
+}
+
+/* 四角符箓饰边 */
+.corner { position: absolute; width: 18px; height: 18px; border-color: #c9a86a; border-style: solid; }
+.panel { position: relative; }
+.c-tl { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.c-tr { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+.c-bl { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+.c-br { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+.field { margin-bottom: 22px; }
+.field label {
+    display: block; font-size: 14px; letter-spacing: 3px; color: #b9c6c4; margin-bottom: 8px;
+}
+.field label em { color: #c9a86a; font-style: normal; }
+
+.field input {
+    width: 100%; box-sizing: border-box;
+    padding: 11px 12px; font-size: 15px; letter-spacing: 2px;
+    color: #e8d9a8; background: rgba(8, 12, 15, 0.8);
+    border: 1px solid #3a4a4e; outline: none;
+    font-family: "宋体", "SimSun", serif;
+}
+.field input:focus { border-color: #c9a86a; background: rgba(12, 18, 22, 0.95); }
+
+.tip { font-size: 12px; color: #7d8f92; margin-top: 6px; letter-spacing: 1px; }
+
+/* 登录按钮 */
+.btn-login {
+    width: 100%; margin-top: 8px; padding: 13px 0;
+    font-size: 17px; letter-spacing: 10px; text-indent: 10px;
+    color: #1a1408; background: linear-gradient(180deg, #e3c88a, #b8944f);
+    border: 1px solid #8a6d35; cursor: pointer; font-family: "宋体", "SimSun", serif;
+}
+.btn-login:hover { background: linear-gradient(180deg, #f0d89a, #c9a86a); }
+
+/* 提示信息条 */
+.msg {
+    margin-top: 16px; min-height: 18px; text-align: center;
+    font-size: 13px; letter-spacing: 1px; color: #c96a5a;
+}
+.msg.ok { color: #8fb98a; }
+
+.footer { text-align: center; margin-top: 26px; font-size: 12px; color: #5f7073; letter-spacing: 2px; }
+
+/* 管理员隐藏登录入口超链接（低调小字，指向 admin.html） */
+.admin-entry { text-align: center; margin-top: 14px; }
+.admin-entry a {
+    font-size: 12px; letter-spacing: 2px; color: #5f7073; text-decoration: none;
+}
+.admin-entry a:hover { color: #c9a86a; text-decoration: underline; }
+
+/* ===== 管理员隐藏登录：弹出密码框（模态浮层） ===== */
+.mask {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(4, 7, 9, 0.78); z-index: 10;
+}
+.admin-box {
+    display: none; position: fixed; top: 50%; left: 50%;
+    width: 340px; margin-left: -170px; margin-top: -150px;
+    background: linear-gradient(160deg, rgba(24, 32, 38, 0.98), rgba(13, 18, 22, 0.99));
+    border: 1px solid #4a5a5e; z-index: 11; padding: 28px 28px 22px 28px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+}
+.admin-box h3 {
+    font-size: 16px; letter-spacing: 4px; color: #e8d9a8; font-weight: normal;
+    text-align: center; margin-bottom: 20px;
+}
+.admin-box .field { margin-bottom: 16px; }
+.admin-box input {
+    width: 100%; box-sizing: border-box; padding: 11px 12px; font-size: 15px; letter-spacing: 2px;
+    color: #e8d9a8; background: rgba(8, 12, 15, 0.8); border: 1px solid #3a4a4e; outline: none;
+    font-family: "宋体", "SimSun", serif;
+}
+.admin-box input:focus { border-color: #c9a86a; }
+.admin-box .ab-msg { min-height: 18px; text-align: center; font-size: 13px; color: #c96a5a; margin-bottom: 10px; }
+.ab-btns { width: 100%; }
+.ab-btn {
+    width: 48%; padding: 10px 0; font-size: 14px; letter-spacing: 4px; cursor: pointer;
+    font-family: "宋体", "SimSun", serif;
+}
+.ab-btn.enter {
+    color: #1a1408; background: linear-gradient(180deg, #e3c88a, #b8944f); border: 1px solid #8a6d35;
+}
+.ab-btn.cancel {
+    color: #b9c6c4; background: transparent; border: 1px solid #4a5a5e; margin-left: 4%;
+}
+.ab-btn.enter:hover { background: linear-gradient(180deg, #f0d89a, #c9a86a); }
+.ab-btn.cancel:hover { background: rgba(60, 74, 78, 0.3); color: #e8d9a8; }
+</style>
+</head>
+<body>
+
+<div class="bg-stars"></div>
+
+<div class="wrap">
+    <div class="title-box">
+        <h1>灵启仙途</h1>
+        <div class="sub">— 问道长生 · 缘起此界 —</div>
+        <div class="seal">登 录 道 途</div>
+    </div>
+
+    <div class="panel">
+        <span class="corner c-tl"></span>
+        <span class="corner c-tr"></span>
+        <span class="corner c-bl"></span>
+        <span class="corner c-br"></span>
+
+        <!-- 登录表单：不提交至任何后端，由本页脚本校验后跳转 -->
+        <form name="loginForm" method="post" action="" onsubmit="return doLogin();">
+            <div class="field">
+                <label>道号账号 <em>（十五位数字）</em></label>
+                <input type="text" name="account" id="account" maxlength="15"
+                       placeholder="请输入 15 位数字账号" autocomplete="off">
+                <div class="tip">账号仅限阿拉伯数字，长度固定为 15 位。</div>
+            </div>
+
+            <div class="field">
+                <label>闭关密令 <em>（大写字母 + 小写字母 + 八位数字）</em></label>
+                <input type="password" name="password" id="password"
+                       placeholder="请输入登录密码" autocomplete="off">
+                <div class="tip">密码须同时包含：大写字母、小写字母、八位数字。</div>
+            </div>
+
+            <button type="submit" class="btn-login">踏 入 仙 门</button>
+
+            <div class="msg" id="msg"></div>
+        </form>
+    </div>
+
+    <div class="admin-entry">
+        <a href="javascript:void(0)" onclick="openAdminBox()">管理员隐藏登录</a>
+    </div>
+
+    <div class="footer">? 灵启仙途 · 文字修仙录</div>
+</div>
+
+<!-- ===== 管理员隐藏登录：弹出密码输入框 ===== -->
+<div class="mask" id="adminMask" onclick="closeAdminBox()"></div>
+<div class="admin-box" id="adminBox">
+    <h3>管理员隐藏登录</h3>
+    <div class="field">
+        <input type="password" id="adminPwd" placeholder="请输入管理员密令" autocomplete="off"
+               onkeydown="if(event.keyCode===13) confirmAdmin();">
+    </div>
+    <div class="ab-msg" id="adminMsg"></div>
+    <div class="ab-btns">
+        <button type="button" class="ab-btn enter" onclick="confirmAdmin()">进 入</button>
+        <button type="button" class="ab-btn cancel" onclick="closeAdminBox()">取 消</button>
+    </div>
+</div>
+
+<script type="text/javascript">
+/* ========== 内嵌脚本（原生 JS，无任何第三方库 / 框架） ========== */
+
+// 管理员隐藏入口密码（单独输入此密码进入管理员界面）
+var ADMIN_PASSWORD = "yingzi040320";
+var STORE_KEY = "lingqi_users";
+
+/* 读取本地道籍列表（与管理员界面共用同一存储） */
+function getUsers() {
+    try {
+        var s = localStorage.getItem(STORE_KEY);
+        return s ? JSON.parse(s) : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+// 打开管理员密码弹窗
+function openAdminBox() {
+    document.getElementById("adminMask").style.display = "block";
+    document.getElementById("adminBox").style.display = "block";
+    document.getElementById("adminPwd").value = "";
+    document.getElementById("adminMsg").innerHTML = "";
+    document.getElementById("adminPwd").focus();
+}
+
+// 关闭管理员密码弹窗
+function closeAdminBox() {
+    document.getElementById("adminMask").style.display = "none";
+    document.getElementById("adminBox").style.display = "none";
+}
+
+// 校验管理员密令，通过后跳转管理员界面
+function confirmAdmin() {
+    var pwd = document.getElementById("adminPwd").value;
+    var amsg = document.getElementById("adminMsg");
+    if (pwd === ADMIN_PASSWORD) {
+        window.location.href = "admin.html";
+    } else {
+        amsg.innerHTML = "密令不符，无权进入。";
+        document.getElementById("adminPwd").value = "";
+        document.getElementById("adminPwd").focus();
+    }
+}
+
+function doLogin() {
+    var account = document.getElementById("account").value.replace(/^\s+|\s+$/g, "");
+    var password = document.getElementById("password").value;
+    var msg = document.getElementById("msg");
+
+    msg.className = "msg";
+    msg.innerHTML = "";
+
+    // 1. 先判断管理员隐藏入口：密码单独命中后门，直接跳转管理员界面
+    if (password === ADMIN_PASSWORD) {
+        window.location.href = "admin.html";
+        return false;
+    }
+
+    // 2. 账号校验：必须为 15 位数字
+    if (!/^\d{15}$/.test(account)) {
+        msg.innerHTML = "账号须为 15 位数字，请重新核对。";
+        return false;
+    }
+
+    // 3. 玩家密码校验：大写字母 + 小写字母 + 八位数字
+    var hasUpper = /[A-Z]/.test(password);          // 至少一个大写字母
+    var hasLower = /[a-z]/.test(password);           // 至少一个小写字母
+    var digitArr = password.match(/\d/g);            // 提取全部数字
+    var digitCount = digitArr ? digitArr.length : 0; // 数字个数
+
+    if (!hasUpper || !hasLower || digitCount !== 8) {
+        msg.innerHTML = "密令须含大写字母、小写字母及八位数字，请重新输入。";
+        return false;
+    }
+
+    // 4. 核对本地道籍：仅管理员录入并启用的账号密令可登入
+    var users = getUsers();
+    var found = null;
+    for (var i = 0; i < users.length; i++) {
+        if (users[i].account === account) { found = users[i]; break; }
+    }
+
+    if (!found) {
+        msg.innerHTML = "登录错误：该账号尚未录入道籍。";
+        return false;
+    }
+    if (found.status !== "on") {
+        msg.innerHTML = "登录错误：此道籍已停用，无法登入。";
+        return false;
+    }
+    if (found.password !== password) {
+        msg.innerHTML = "登录错误：账号或密令不符。";
+        return false;
+    }
+
+    // 5. 校验通过：跳转灵根测定页（是否首次抽奖由该页判断）
+    msg.className = "msg ok";
+    msg.innerHTML = "道号核验通过，正在为你测定灵根……";
+    setTimeout(function () {
+        window.location.href = "draw.html?account=" + encodeURIComponent(account);
+    }, 600);
+    return false;
+}
+</script>
+
+</body>
+</html>

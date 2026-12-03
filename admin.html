@@ -1,0 +1,363 @@
+?<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="gb2312">
+<title>灵启仙途 · 管理员隐藏登录界面</title>
+<!--
+  ============================================================
+  管理员界面（程序二，与玩家登录界面分开书写）
+  适用：老版本 Dreamweaver 静态网页
+  说明：纯前端静态页面，不含 PHP / 数据库（pj / dom）程序；
+        账号密码保存于本机浏览器 localStorage，不经过任何后端；
+        样式全部内嵌于本页 <style>，不单独拆分 CSS 文件。
+  规则：
+    1. 账号：15 位数字
+    2. 密码：大写字母 + 小写字母 + 八位数字
+    3. 仅在此台录入并启用的道籍，方可在玩家登录页正常登入。
+  ============================================================
+-->
+<style type="text/css">
+/* ========== 内嵌样式（不单独导出 CSS 文件） ========== */
+* { margin: 0; padding: 0; }
+
+body {
+    font-family: "宋体", "SimSun", serif;
+    color: #c9d2cf;
+    background-color: #0a0d10;
+    background-image:
+        radial-gradient(ellipse at 15% 0%, rgba(70, 50, 60, 0.35), transparent 55%),
+        radial-gradient(ellipse at 90% 100%, rgba(40, 60, 66, 0.35), transparent 55%);
+    min-height: 100%;
+}
+
+/* 顶栏 */
+.topbar {
+    border-bottom: 1px solid #3a2f33;
+    background: linear-gradient(180deg, rgba(28, 22, 26, 0.95), rgba(14, 11, 13, 0.95));
+    padding: 16px 30px;
+}
+.topbar h1 {
+    font-size: 22px; letter-spacing: 6px; font-weight: normal; color: #e0b8a0;
+}
+.topbar .meta { font-size: 12px; color: #7d6a6e; margin-top: 6px; letter-spacing: 2px; }
+
+/* 主体布局 */
+.main { width: 900px; margin: 0 auto; padding: 30px 0 60px 0; }
+
+.banner {
+    border: 1px solid #5a3a3a;
+    background: linear-gradient(160deg, rgba(34, 22, 26, 0.9), rgba(16, 11, 13, 0.95));
+    padding: 22px 26px; margin-bottom: 24px;
+}
+.banner h2 { font-size: 17px; letter-spacing: 4px; color: #e0b8a0; font-weight: normal; }
+.banner p { margin-top: 10px; font-size: 13px; line-height: 1.9; color: #9aa7a4; }
+
+/* 数据卡片行 */
+.cards { width: 100%; border-collapse: separate; border-spacing: 18px 0; margin: 0 -18px 24px -18px; }
+.cards td {
+    width: 33.3%; vertical-align: top;
+    border: 1px solid #3a4a4e;
+    background: rgba(18, 24, 28, 0.9);
+    padding: 20px;
+}
+.cards td .num { font-size: 30px; color: #e8d9a8; letter-spacing: 2px; }
+.cards td .lbl { margin-top: 8px; font-size: 13px; color: #7d8f92; letter-spacing: 2px; }
+
+/* 表格面板 */
+.panel {
+    border: 1px solid #3a4a4e;
+    background: rgba(14, 19, 22, 0.92);
+    margin-bottom: 24px;
+}
+.panel .panel-hd {
+    padding: 14px 20px; border-bottom: 1px solid #2c383c;
+    font-size: 15px; letter-spacing: 3px; color: #b9c6c4;
+}
+.panel .panel-bd { padding: 18px 20px; }
+
+/* 录入表单 */
+.form-row { margin-bottom: 16px; }
+.form-row label { display: block; font-size: 13px; letter-spacing: 2px; color: #b9c6c4; margin-bottom: 8px; }
+.form-row label em { color: #c9a86a; font-style: normal; }
+.form-row input, .form-row select {
+    width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: 14px; letter-spacing: 1px;
+    color: #e8d9a8; background: rgba(8, 12, 15, 0.8); border: 1px solid #3a4a4e; outline: none;
+    font-family: "宋体", "SimSun", serif;
+}
+.form-row input:focus, .form-row select:focus { border-color: #c9a86a; }
+.form-grid { width: 100%; border-collapse: separate; border-spacing: 16px 0; margin: 0 -16px; }
+.form-grid td { width: 25%; vertical-align: top; }
+.form-msg { min-height: 18px; font-size: 13px; letter-spacing: 1px; color: #c96a5a; margin: 6px 0 12px 0; }
+.form-msg.ok { color: #8fb98a; }
+
+table.grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.grid th, table.grid td {
+    border: 1px solid #2c383c; padding: 10px 12px; text-align: left; letter-spacing: 1px;
+}
+table.grid th { color: #c9a86a; background: rgba(30, 38, 42, 0.8); font-weight: normal; }
+table.grid td { color: #9aa7a4; }
+.tag { display: inline-block; padding: 2px 10px; border: 1px solid #4a5a5e; color: #8fa3a8; font-size: 12px; }
+.tag.on { border-color: #6a8a5a; color: #8fb98a; }
+.tag.off { border-color: #7a4a4a; color: #c96a5a; }
+
+.link-btn {
+    background: none; border: none; cursor: pointer; font-family: "宋体", "SimSun", serif;
+    font-size: 13px; letter-spacing: 1px; padding: 0 6px;
+}
+.link-btn.del { color: #c96a5a; }
+.link-btn.tgl { color: #8fa3a8; }
+.link-btn:hover { text-decoration: underline; }
+
+.empty-row td { text-align: center; color: #5f7073; padding: 22px 12px; }
+
+/* 操作区 */
+.ops { margin-top: 10px; }
+.btn {
+    display: inline-block; padding: 10px 22px; margin-right: 12px;
+    font-size: 14px; letter-spacing: 4px; cursor: pointer;
+    border: 1px solid #8a6d35; color: #1a1408;
+    background: linear-gradient(180deg, #e3c88a, #b8944f);
+    font-family: "宋体", "SimSun", serif;
+}
+.btn.ghost {
+    background: transparent; color: #b9c6c4; border-color: #4a5a5e;
+}
+.btn:hover { background: linear-gradient(180deg, #f0d89a, #c9a86a); }
+.btn.ghost:hover { background: rgba(60, 74, 78, 0.3); color: #e8d9a8; }
+
+.foot { text-align: center; margin-top: 30px; font-size: 12px; color: #5f7073; letter-spacing: 2px; }
+</style>
+</head>
+<body>
+
+<!-- 顶栏 -->
+<div class="topbar">
+    <h1>管理员隐藏登录界面</h1>
+    <div class="meta">灵启仙途 · 后台管理（本地存储）　当前身份：执事道长</div>
+</div>
+
+<div class="main">
+
+    <!-- 概览横幅 -->
+    <div class="banner">
+        <h2>道友，欢迎执掌此界</h2>
+        <p>在此录入道籍账号与密令后，对应道众方可在玩家登录页正常登入；未录入、密令不符或已停用的账号，登入时将提示登录错误。数据仅保存于本机浏览器，不经过后端程序。</p>
+    </div>
+
+    <!-- 概览卡片（在册人数实时统计） -->
+    <table class="cards">
+        <tr>
+            <td><div class="num" id="statTotal">0</div><div class="lbl">在册道众</div></td>
+            <td><div class="num" id="statOn">0</div><div class="lbl">启用中</div></td>
+            <td><div class="num" id="statOff">0</div><div class="lbl">已停用</div></td>
+        </tr>
+    </table>
+
+    <!-- 新增道籍 -->
+    <div class="panel">
+        <div class="panel-hd">录入新道籍</div>
+        <div class="panel-bd">
+            <div class="form-grid">
+                <div class="form-row">
+                    <label>账号 <em>（十五位数字）</em></label>
+                    <input type="text" id="inAccount" maxlength="15" placeholder="15 位数字账号" autocomplete="off">
+                </div>
+                <div class="form-row">
+                    <label>密令 <em>（大写+小写+八位数字）</em></label>
+                    <input type="password" id="inPassword" placeholder="登录密码" autocomplete="off">
+                </div>
+                <div class="form-row">
+                    <label>道号</label>
+                    <input type="text" id="inName" maxlength="10" placeholder="可选，如：清风子" autocomplete="off">
+                </div>
+                <div class="form-row">
+                    <label>境界</label>
+                    <select id="inRealm">
+                        <option value="凡人">凡人</option>
+                        <option value="炼气">炼气</option>
+                        <option value="筑基">筑基</option>
+                        <option value="金丹">金丹</option>
+                        <option value="元婴">元婴</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-msg" id="inMsg"></div>
+            <button type="button" class="btn" onclick="addUser()">录 入 道 籍</button>
+        </div>
+    </div>
+
+    <!-- 道籍名册 -->
+    <div class="panel">
+        <div class="panel-hd">道籍名册</div>
+        <div class="panel-bd">
+            <table class="grid">
+                <tr>
+                    <th>账号（15 位数字）</th>
+                    <th>道号</th>
+                    <th>境界</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+                <tbody id="userTbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 操作区 -->
+    <div class="panel">
+        <div class="panel-hd">执掌操作</div>
+        <div class="panel-bd ops">
+            <button type="button" class="btn ghost" onclick="backToLogin()">返回登录页</button>
+        </div>
+    </div>
+
+    <div class="foot">? 灵启仙途 · 管理员玄鉴（本地静态页面，无后端程序）</div>
+</div>
+
+<script type="text/javascript">
+/* ========== 内嵌脚本（原生 JS，无任何第三方库 / 框架） ========== */
+
+var STORE_KEY = "lingqi_users";
+
+/* 读取本地道籍列表 */
+function getUsers() {
+    try {
+        var s = localStorage.getItem(STORE_KEY);
+        return s ? JSON.parse(s) : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+/* 保存本地道籍列表 */
+function saveUsers(arr) {
+    localStorage.setItem(STORE_KEY, JSON.stringify(arr));
+}
+
+/* 校验密码规则：大写字母 + 小写字母 + 八位数字 */
+function validPassword(pwd) {
+    var hasUpper = /[A-Z]/.test(pwd);
+    var hasLower = /[a-z]/.test(pwd);
+    var digitArr = pwd.match(/\d/g);
+    var digitCount = digitArr ? digitArr.length : 0;
+    return hasUpper && hasLower && digitCount === 8;
+}
+
+/* 渲染名册与统计 */
+function render() {
+    var users = getUsers();
+    var tbody = document.getElementById("userTbody");
+    var html = "";
+    var onCount = 0, offCount = 0;
+
+    for (var i = 0; i < users.length; i++) {
+        var u = users[i];
+        if (u.status === "on") { onCount++; } else { offCount++; }
+        var tag = u.status === "on"
+            ? '<span class="tag on">正常</span>'
+            : '<span class="tag off">已停用</span>';
+        var toggleTxt = u.status === "on" ? "停用" : "启用";
+        html += "<tr>"
+            + "<td>" + u.account + "</td>"
+            + "<td>" + (u.name || "未命名") + "</td>"
+            + "<td>" + u.realm + "</td>"
+            + "<td>" + tag + "</td>"
+            + "<td>"
+            +   '<button type="button" class="link-btn tgl" onclick="toggleUser(\'' + u.account + '\')">' + toggleTxt + "</button>"
+            +   '<button type="button" class="link-btn del" onclick="delUser(\'' + u.account + '\')">删除</button>'
+            + "</td>"
+            + "</tr>";
+    }
+
+    if (users.length === 0) {
+        html = '<tr class="empty-row"><td colspan="5">暂无道籍，请先在上方录入。</td></tr>';
+    }
+
+    tbody.innerHTML = html;
+    document.getElementById("statTotal").innerHTML = users.length;
+    document.getElementById("statOn").innerHTML = onCount;
+    document.getElementById("statOff").innerHTML = offCount;
+}
+
+/* 录入新道籍 */
+function addUser() {
+    var account = document.getElementById("inAccount").value.replace(/^\s+|\s+$/g, "");
+    var password = document.getElementById("inPassword").value;
+    var name = document.getElementById("inName").value.replace(/^\s+|\s+$/g, "");
+    var realm = document.getElementById("inRealm").value;
+    var msg = document.getElementById("inMsg");
+
+    msg.className = "form-msg";
+    msg.innerHTML = "";
+
+    if (!/^\d{15}$/.test(account)) {
+        msg.innerHTML = "账号须为 15 位数字，请核对。";
+        return;
+    }
+    if (!validPassword(password)) {
+        msg.innerHTML = "密令须含大写字母、小写字母及八位数字。";
+        return;
+    }
+
+    var users = getUsers();
+    for (var i = 0; i < users.length; i++) {
+        if (users[i].account === account) {
+            msg.innerHTML = "该账号已录入，不可重复登记。";
+            return;
+        }
+    }
+
+    users.push({
+        account: account,
+        password: password,
+        name: name || "未命名",
+        realm: realm,
+        status: "on"
+    });
+    saveUsers(users);
+
+    msg.className = "form-msg ok";
+    msg.innerHTML = "道籍录入成功，该道众现已可登入。";
+
+    document.getElementById("inAccount").value = "";
+    document.getElementById("inPassword").value = "";
+    document.getElementById("inName").value = "";
+    render();
+}
+
+/* 启用 / 停用道籍 */
+function toggleUser(account) {
+    var users = getUsers();
+    for (var i = 0; i < users.length; i++) {
+        if (users[i].account === account) {
+            users[i].status = users[i].status === "on" ? "off" : "on";
+            break;
+        }
+    }
+    saveUsers(users);
+    render();
+}
+
+/* 删除道籍 */
+function delUser(account) {
+    if (!confirm("确定删除该道籍？删除后此账号将无法登入。")) { return; }
+    var users = getUsers();
+    var next = [];
+    for (var i = 0; i < users.length; i++) {
+        if (users[i].account !== account) { next.push(users[i]); }
+    }
+    saveUsers(next);
+    render();
+}
+
+/* 返回玩家登录界面 */
+function backToLogin() {
+    window.location.href = "login.html";
+}
+
+/* 页面载入即渲染 */
+render();
+</script>
+
+</body>
+</html>
